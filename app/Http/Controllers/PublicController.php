@@ -113,7 +113,7 @@ class PublicController extends Controller
             $query->where('category', $request->category);
         }
         
-        $documents = $query->latest()->get();
+        $documents = $query->latest()->paginate(6)->withQueryString();
         $categories = Document::distinct()->pluck('category');
         
         return view('documents.index', compact('documents', 'categories'));

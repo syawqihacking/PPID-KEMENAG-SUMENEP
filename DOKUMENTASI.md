@@ -549,7 +549,7 @@ composer dev         # Jalankan semua sekaligus
 ```
 ┌─────────────┐     Kirim Pesan      ┌──────────────┐
 │  Pengunjung  │ ──────────────────►  │  ChatBot AI  │
-│  (Browser)   │ ◄──────────────────  │  (Gemini)    │
+│  (Browser)   │ ◄──────────────────  │  (Grok)    │
 └─────────────┘     Balasan AI       └──────────────┘
        │                                      │
        │  Ketik "Hubungi CS"                  │

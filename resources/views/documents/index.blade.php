@@ -68,15 +68,37 @@
             @endforelse
         </div>
 
-        <!-- Pagination (Static for mockup) -->
+        <!-- Pagination -->
+        @if($documents->lastPage() > 1)
         <div class="flex justify-center items-center gap-1" data-aos="fade-up" data-aos-delay="100">
-            <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-500 bg-white hover:bg-gray-50 transition"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-            <button class="w-8 h-8 flex items-center justify-center rounded border border-brand-dark bg-brand-dark text-white text-sm font-medium">1</button>
-            <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-sm font-medium">2</button>
-            <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-sm font-medium">3</button>
-            <span class="px-2 text-gray-500">...</span>
-            <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-500 bg-white hover:bg-gray-50"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            {{-- Previous --}}
+            @if($documents->onFirstPage())
+                <span class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-300 bg-gray-50 cursor-not-allowed"><i data-lucide="chevron-left" class="w-4 h-4"></i></span>
+            @else
+                <a href="{{ $documents->previousPageUrl() }}" class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-500 bg-white hover:bg-gray-50 transition"><i data-lucide="chevron-left" class="w-4 h-4"></i></a>
+            @endif
+
+            {{-- Page Numbers --}}
+            @foreach($documents->getUrlRange(1, $documents->lastPage()) as $page => $url)
+                @if($page == $documents->currentPage())
+                    <span class="w-8 h-8 flex items-center justify-center rounded border border-brand-dark bg-brand-dark text-white text-sm font-medium">{{ $page }}</span>
+                @elseif($page == 1 || $page == $documents->lastPage() || abs($page - $documents->currentPage()) <= 1)
+                    <a href="{{ $url }}" class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-sm font-medium transition">{{ $page }}</a>
+                @elseif($page == 2 && $documents->currentPage() > 4)
+                    <span class="px-2 text-gray-500">...</span>
+                @elseif($page == $documents->lastPage() - 1 && $documents->currentPage() < $documents->lastPage() - 3)
+                    <span class="px-2 text-gray-500">...</span>
+                @endif
+            @endforeach
+
+            {{-- Next --}}
+            @if($documents->hasMorePages())
+                <a href="{{ $documents->nextPageUrl() }}" class="w-8 h-8 flex items-center justify-center rounded border border-gray-300 text-gray-500 bg-white hover:bg-gray-50 transition"><i data-lucide="chevron-right" class="w-4 h-4"></i></a>
+            @else
+                <span class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-300 bg-gray-50 cursor-not-allowed"><i data-lucide="chevron-right" class="w-4 h-4"></i></span>
+            @endif
         </div>
+        @endif
 
     </div>
 </div>
