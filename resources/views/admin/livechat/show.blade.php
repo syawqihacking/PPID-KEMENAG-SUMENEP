@@ -128,6 +128,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: JSON.stringify({ message: msg })
             });
             const data = await res.json();
+            if(data.status === 'closed') {
+                alert('Sesi chat telah diakhiri oleh pengunjung.');
+                window.location.href = "{{ route('operator.livechat.index') }}";
+                return;
+            }
             if(data.status === 'success') {
                 input.value = '';
                 appendAdminMessage(data.message.message, data.message.id);
@@ -141,10 +146,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    setInterval(async () => {
+    let sessionEnded = false;
+    const pollTimer = setInterval(async () => {
+        if (sessionEnded) return;
         try {
             const res = await fetch(`{{ route('operator.livechat.poll', $session) }}?last_id=${lastId}`);
             const data = await res.json();
+
+            if (data.status === 'closed') {
+                sessionEnded = true;
+                clearInterval(pollTimer);
+                alert('Pengunjung telah mengakhiri sesi chat.');
+                window.location.href = "{{ route('operator.livechat.index') }}";
+                return;
+            }
+
             if(data.messages && data.messages.length > 0) {
                 data.messages.forEach(m => {
                     if(m.sender_type === 'user') {

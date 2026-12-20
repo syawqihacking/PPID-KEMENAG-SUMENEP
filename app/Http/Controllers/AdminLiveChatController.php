@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ChatSession;
 use App\Models\ChatMessage;
+use App\Models\ChatSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -27,18 +27,19 @@ class AdminLiveChatController extends Controller
         if ($session->status === 'waiting') {
             $session->update([
                 'status' => 'live',
-                'admin_id' => Auth::id()
+                'admin_id' => Auth::id(),
             ]);
-            
+
             // Auto send greeting
             ChatMessage::create([
                 'chat_session_id' => $session->id,
                 'sender_type' => 'admin',
-                'message' => 'Halo! Saya petugas Customer Service. Ada yang bisa saya bantu?'
+                'message' => 'Halo! Saya petugas Customer Service. Ada yang bisa saya bantu?',
             ]);
         }
 
         $session->load('messages');
+
         return view('admin.livechat.show', compact('session'));
     }
 
@@ -46,28 +47,35 @@ class AdminLiveChatController extends Controller
     {
         $request->validate(['message' => 'required|string']);
 
+        if ($session->status === 'closed') {
+            return response()->json([
+                'status' => 'closed',
+                'message' => 'Sesi chat telah diakhiri.',
+            ], 422);
+        }
+
         $message = ChatMessage::create([
             'chat_session_id' => $session->id,
             'sender_type' => 'admin',
-            'message' => $request->message
+            'message' => $request->message,
         ]);
 
         $session->touch(); // Update timestamp
 
         return response()->json([
             'status' => 'success',
-            'message' => $message
+            'message' => $message,
         ]);
     }
 
     public function close(ChatSession $session)
     {
         $session->update(['status' => 'closed']);
-        
+
         ChatMessage::create([
             'chat_session_id' => $session->id,
             'sender_type' => 'admin',
-            'message' => 'Sesi chat telah diakhiri oleh petugas. Terima kasih telah menghubungi layanan kami.'
+            'message' => 'Sesi chat telah diakhiri oleh petugas. Terima kasih telah menghubungi layanan kami.',
         ]);
 
         return redirect()->route('operator.livechat.index')->with('success', 'Sesi chat berhasil ditutup.');
@@ -81,9 +89,10 @@ class AdminLiveChatController extends Controller
             ->where('id', '>', $lastId)
             ->orderBy('id', 'asc')
             ->get();
-            
+
         return response()->json([
-            'messages' => $messages
+            'messages' => $messages,
+            'status' => $session->status,
         ]);
     }
 }

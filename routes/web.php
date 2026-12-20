@@ -1,12 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PublicController;
+use App\Http\Controllers\AdminChatbotKnowledgeController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AdminNewsController;
 use App\Http\Controllers\AdminDocumentController;
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminFaqController;
+use App\Http\Controllers\AdminLiveChatController;
+use App\Http\Controllers\AdminNewsController;
 use App\Http\Controllers\AdminProfileController;
+use App\Http\Controllers\AdminPublicInformationController;
+use App\Http\Controllers\AdminRequestController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\PublicController;
+use Illuminate\Support\Facades\Route;
 
 // Public Routes
 Route::get('/', [PublicController::class, 'home'])->name('home');
@@ -39,17 +45,17 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Operator Routes (Customer Service Live Chat)
 Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function () {
-    Route::get('/livechat', [\App\Http\Controllers\AdminLiveChatController::class, 'index'])->name('livechat.index');
-    Route::get('/livechat/{session}', [\App\Http\Controllers\AdminLiveChatController::class, 'show'])->name('livechat.show');
-    Route::post('/livechat/{session}/reply', [\App\Http\Controllers\AdminLiveChatController::class, 'reply'])->name('livechat.reply');
-    Route::post('/livechat/{session}/close', [\App\Http\Controllers\AdminLiveChatController::class, 'close'])->name('livechat.close');
-    Route::get('/livechat/{session}/poll', [\App\Http\Controllers\AdminLiveChatController::class, 'fetchMessages'])->name('livechat.poll');
+    Route::get('/livechat', [AdminLiveChatController::class, 'index'])->name('livechat.index');
+    Route::get('/livechat/{session}', [AdminLiveChatController::class, 'show'])->name('livechat.show');
+    Route::post('/livechat/{session}/reply', [AdminLiveChatController::class, 'reply'])->name('livechat.reply');
+    Route::post('/livechat/{session}/close', [AdminLiveChatController::class, 'close'])->name('livechat.close');
+    Route::get('/livechat/{session}/poll', [AdminLiveChatController::class, 'fetchMessages'])->name('livechat.poll');
 });
 
 // Admin Routes (Admin PPID)
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-    
+
     // Profile & Security
     Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile.index');
     Route::get('/profile/session-info', [AdminProfileController::class, 'sessionInfo'])->name('profile.session');
@@ -58,20 +64,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Content Management
     Route::resource('news', AdminNewsController::class);
     Route::resource('documents', AdminDocumentController::class);
-    Route::resource('dip', \App\Http\Controllers\AdminPublicInformationController::class);
-    Route::resource('faqs', \App\Http\Controllers\AdminFaqController::class);
+    Route::resource('dip', AdminPublicInformationController::class);
+    Route::resource('faqs', AdminFaqController::class);
 
     // Managerial & Settings
-    Route::resource('chatbot_knowledge', \App\Http\Controllers\AdminChatbotKnowledgeController::class)->except(['show']);
+    Route::resource('chatbot_knowledge', AdminChatbotKnowledgeController::class)->except(['show']);
 
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings.index');
     Route::put('/settings/general', [AdminController::class, 'updateGeneralSettings'])->name('settings.general');
-    Route::get('/reviews', [\App\Http\Controllers\AdminController::class, 'reviews'])->name('reviews.index');
-    Route::put('/reviews/{review}/approve', [\App\Http\Controllers\AdminController::class, 'approveReview'])->name('reviews.approve');
-    Route::delete('/reviews/{review}', [\App\Http\Controllers\AdminController::class, 'deleteReview'])->name('reviews.destroy');
-    Route::resource('requests', \App\Http\Controllers\AdminRequestController::class)->only(['index', 'show', 'update']);
+    Route::get('/reviews', [AdminController::class, 'reviews'])->name('reviews.index');
+    Route::put('/reviews/{review}/approve', [AdminController::class, 'approveReview'])->name('reviews.approve');
+    Route::delete('/reviews/{review}', [AdminController::class, 'deleteReview'])->name('reviews.destroy');
+    Route::resource('requests', AdminRequestController::class)->only(['index', 'show', 'update']);
 });
 
 // Chatbot Route
-Route::post('/chatbot/chat', [\App\Http\Controllers\ChatbotController::class, 'chat'])->name('chatbot.chat');
-Route::get('/chatbot/poll', [\App\Http\Controllers\ChatbotController::class, 'poll'])->name('chatbot.poll');
+Route::post('/chatbot/chat', [ChatbotController::class, 'chat'])->name('chatbot.chat');
+Route::get('/chatbot/poll', [ChatbotController::class, 'poll'])->name('chatbot.poll');
+Route::post('/chatbot/end', [ChatbotController::class, 'end'])->name('chatbot.end');

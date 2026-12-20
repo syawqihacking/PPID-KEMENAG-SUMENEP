@@ -201,7 +201,7 @@
                     </div>
                     <div>
                         <h4 class="font-bold text-sm">Asisten Virtual PPID</h4>
-                        <p class="text-[10px] text-green-200">Online | AI Powered</p>
+                        <p id="chatbot-status-text" class="text-[10px] text-green-200">Online | AI Powered</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -227,6 +227,12 @@
                 </div>
             </div>
             
+            <!-- End CS Chat Option -->
+            <button id="chatbot-end" type="button" class="hidden w-full items-center justify-center gap-1.5 bg-red-50 text-red-600 border-t border-red-100 py-2 text-xs font-medium hover:bg-red-100 transition">
+                <i data-lucide="phone-off" class="w-3.5 h-3.5"></i>
+                <span id="chatbot-end-label">Akhiri Chat dengan CS</span>
+            </button>
+
             <!-- Input Area -->
             <div class="p-3 bg-white border-t border-gray-100">
                 <form id="chatbot-form" class="flex items-center gap-2">
@@ -274,6 +280,9 @@
             const chatbotInput = document.getElementById('chatbot-input');
             const chatbotMessages = document.getElementById('chatbot-messages');
             const chatbotSubmit = document.getElementById('chatbot-submit');
+            const chatbotEnd = document.getElementById('chatbot-end');
+            const chatbotEndLabel = document.getElementById('chatbot-end-label');
+            const chatbotStatusText = document.getElementById('chatbot-status-text');
             
             // Notification sound for new incoming messages
             const notifSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
@@ -286,6 +295,7 @@
             let lastId = 0;
             let pollInterval = null;
             let hasPlayedCsSound = false;
+            let currentStatus = 'bot';
 
             // Configure marked options
             if (window.marked) {
@@ -313,13 +323,18 @@
             });
 
             // Reset Chat Session
-            chatbotReset.addEventListener('click', () => {
+            chatbotReset.addEventListener('click', async () => {
                 if(confirm('Mulai obrolan baru dan hapus riwayat percakapan ini?')) {
+                    if (currentStatus === 'waiting' || currentStatus === 'live') {
+                        await endCsSession(false);
+                    }
                     localStorage.removeItem('chatbot_session_id');
                     sessionId = 'sess_' + Math.random().toString(36).substr(2, 9);
                     localStorage.setItem('chatbot_session_id', sessionId);
                     lastId = 0;
                     hasPlayedCsSound = false;
+                    currentStatus = 'bot';
+                    updateChatStatus('bot');
                     chatbotMessages.innerHTML = `
                         <div class="flex gap-2 max-w-[85%]">
                             <div class="w-6 h-6 bg-brand-green rounded-full flex-shrink-0 flex items-center justify-center text-white mt-1">
@@ -411,6 +426,10 @@
                 try {
                     const response = await fetch(`{{ route('chatbot.poll') }}?session_id=${sessionId}&last_id=${lastId}`);
                     const data = await response.json();
+
+                    if (data.status) {
+                        updateChatStatus(data.status);
+                    }
                     
                     if (data.messages && data.messages.length > 0) {
                         // Clear welcome message if it's the first time we load history
@@ -442,6 +461,56 @@
                     pollInterval = null;
                 }
             }
+
+            // Update header status & show/hide "Akhiri" option based on session status
+            function updateChatStatus(status) {
+                currentStatus = status;
+
+                if (status === 'live') {
+                    chatbotStatusText.textContent = 'Terhubung dengan Customer Service';
+                    chatbotEndLabel.textContent = 'Akhiri Chat dengan CS';
+                    chatbotEnd.classList.remove('hidden');
+                    chatbotEnd.classList.add('flex');
+                } else if (status === 'waiting') {
+                    chatbotStatusText.textContent = 'Menunggu Customer Service...';
+                    chatbotEndLabel.textContent = 'Batalkan Antrean CS';
+                    chatbotEnd.classList.remove('hidden');
+                    chatbotEnd.classList.add('flex');
+                } else {
+                    chatbotStatusText.textContent = 'Online | AI Powered';
+                    chatbotEnd.classList.add('hidden');
+                    chatbotEnd.classList.remove('flex');
+                }
+            }
+
+            async function endCsSession(confirmFirst = true) {
+                if (confirmFirst && !confirm('Akhiri sesi chat dengan Customer Service?')) {
+                    return false;
+                }
+
+                try {
+                    const response = await fetch("{{ route('chatbot.end') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ session_id: sessionId })
+                    });
+                    const data = await response.json();
+                    if (data.status === 'closed') {
+                        updateChatStatus('closed');
+                        await pollMessages();
+                        return true;
+                    }
+                } catch (e) {
+                    alert('Gagal mengakhiri sesi chat. Silakan coba lagi.');
+                }
+
+                return false;
+            }
+
+            chatbotEnd.addEventListener('click', () => endCsSession(true));
 
             // Handle submission
             chatbotForm.addEventListener('submit', async (e) => {
